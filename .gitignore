@@ -10,6 +10,7 @@ report/
 
 # Raw data (only the zipped source file is versioned)
 data/*.csv
+data/stage/
 !data/dirty_lines_log.csv
 fangstdata_*.csv
 fangstdata_*.zip

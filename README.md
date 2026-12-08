@@ -173,6 +173,8 @@ A landing (`trip_id`) is one vessel on one landing day.
 ```text
 HarbourCatch/
 ├── README.md
+├── docker-compose.yml                # PostgreSQL 16, pgAdmin, Metabase (+ course lab services)
+├── trino/                            # Trino config used by the course lab (optional)
 ├── data/
 │   ├── landings_2024_raw.csv.zip     # source file of the ELT (861,877 lines)
 │   └── dirty_lines_log.csv           # answer key of the 840 injected errors
@@ -198,20 +200,20 @@ HarbourCatch/
 
 ### Prerequisites
 
-- Docker Desktop
-- A Docker Compose setup with **PostgreSQL 16** (service `db`, database `trade`, user `dwh`) and **Metabase** (profile `bi`), with `./sql` mounted at `/sql` and `./data` at `/data` — as in the course `dw_lab` environment.
+- Docker Desktop (with Docker Compose)
 
-### 1. Put the files in place
+### 1. Unzip the source file
 
 ```bash
-unzip data/landings_2024_raw.csv.zip -d <dw_lab>/data/stage/
-cp sql/*.sql <dw_lab>/sql/
+unzip data/landings_2024_raw.csv.zip -d data/stage/
 ```
+
+`docker-compose.yml` mounts `./sql` at `/sql` and `./data` at `/data` inside the database container.
 
 ### 2. Build the warehouse
 
 ```bash
-docker compose up -d db
+docker compose up -d db pgadmin
 docker compose exec db psql -U dwh -d trade
 ```
 
@@ -223,7 +225,7 @@ docker compose exec db psql -U dwh -d trade
 \i /sql/hc_05_security.sql   -- expected: Finnmark sees 230633 lines
 ```
 
-On Windows, copy `scripts/run_harbourcatch.bat` and `.ps1` into the `dw_lab` folder and double-click the `.bat` to run all of this, then start Metabase.
+On Windows, double-click `scripts/run_harbourcatch.bat` to do steps 1–3 in one go.
 
 ### 3. Open the dashboard
 
@@ -233,7 +235,7 @@ docker compose --profile bi up -d metabase
 
 Open <http://localhost:3000>, add a PostgreSQL connection (host `db`, database `trade`, user `hc_metabase`) and build the questions from `sql/hc_06_dashboard_questions.sql`.
 
-> The role passwords in `hc_05_security.sql` are local demo values for the course Docker setup. Change them for any other use.
+> The database passwords in `docker-compose.yml`, `trino/` and `hc_05_security.sql` are local demo values from the course lab setup. Change them for any other use.
 
 ---
 

@@ -1,0 +1,104 @@
+# Data Warehouse labs - lab environment. Indentation = spaces (never tabs).
+name: dw-lab
+
+services:
+  db:                                   # the warehouse database (all labs)
+    image: ${POSTGRES_IMAGE:-postgres:16}
+    container_name: dw-db
+    environment:
+      POSTGRES_USER: dwh
+      POSTGRES_PASSWORD: dwh_lab
+      POSTGRES_DB: trade
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./sql:/sql:ro
+      - ./data:/data
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dwh -d trade"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pgadmin:                              # graphical client (browser)
+    image: ${PGADMIN_IMAGE:-dpage/pgadmin4:latest}
+    container_name: dw-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@lab.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+
+  metabase:                             # Lab 6 (profile bi)
+    profiles: ["bi"]
+    image: ${METABASE_IMAGE:-metabase/metabase:latest}
+    container_name: dw-metabase
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+    ports:
+      - "3000:3000"
+    volumes:
+      - metabase_data:/metabase-data
+    depends_on:
+      - db
+
+  analytics:                            # Labs 7 and 8: second PostgreSQL instance with pg_duckdb (profile analytics)
+    profiles: ["analytics"]
+    image: ${PGDUCKDB_IMAGE:-pgduckdb/pgduckdb:16-main}
+    container_name: dw-analytics
+    environment:
+      POSTGRES_USER: dwh
+      POSTGRES_PASSWORD: dwh_lab
+      POSTGRES_DB: trade
+    ports:
+      - "5433:5432"
+    volumes:
+      - analytics_data:/var/lib/postgresql/data
+      - ./data:/data
+
+  citus:                                # Lab 8: PostgreSQL with Citus columnar tables (profile citus)
+    profiles: ["citus"]
+    image: ${CITUS_IMAGE:-citusdata/citus:12.1}
+    container_name: dw-citus
+    environment:
+      POSTGRES_USER: dwh
+      POSTGRES_PASSWORD: dwh_lab
+      POSTGRES_DB: trade
+    ports:
+      - "5434:5432"
+    volumes:
+      - citus_data:/var/lib/postgresql/data
+      - ./data:/data
+
+  trino:                                # Lab 11: coordinator (profile trino)
+    profiles: ["trino"]
+    image: ${TRINO_IMAGE:-trinodb/trino:latest}
+    container_name: dw-trino
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/coordinator/config.properties:/etc/trino/config.properties:ro
+      - ./trino/catalog/postgresql.properties:/etc/trino/catalog/postgresql.properties:ro
+    depends_on:
+      - db
+
+  trino-worker:                         # Lab 11: workers; scale with --scale trino-worker=N
+    profiles: ["trino"]
+    image: ${TRINO_IMAGE:-trinodb/trino:latest}
+    volumes:
+      - ./trino/worker/config.properties:/etc/trino/config.properties:ro
+      - ./trino/catalog/postgresql.properties:/etc/trino/catalog/postgresql.properties:ro
+    depends_on:
+      - trino
+
+volumes:
+  db_data:
+  metabase_data:
+  analytics_data:
+  citus_data:
