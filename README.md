@@ -11,8 +11,6 @@ It covers the full chain: dimensional design, ELT data preparation, ROLAP and MO
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![Data](https://img.shields.io/badge/Data-NLOD%20open%20licence-2E7D4F)
 
-![HarbourCatch dashboard](docs/img/dashboard.jpg)
-
 ---
 
 ## Table of contents
@@ -179,8 +177,7 @@ HarbourCatch/
 │   ├── landings_2024_raw.csv.zip     # source file of the ELT (861,877 lines)
 │   └── dirty_lines_log.csv           # answer key of the 840 injected errors
 ├── docs/
-│   ├── DESIGN.md                     # design summary
-│   └── img/                          # screenshots
+│   └── DESIGN.md                     # design summary
 ├── scripts/
 │   ├── extract_2024.py               # builds the source file from the open data
 │   ├── run_harbourcatch.bat          # one-click run (Windows)
@@ -264,8 +261,6 @@ ISO dates and badly typed port names are **repaired** rather than rejected. Real
 
 **ROLAP** queries run live on the star schema: `ROLLUP`, drill-down, slice, `CUBE`, dice and pivot (`FILTER`). Ratios are always computed from sums — averaging line prices gives 46.16 NOK/kg instead of the true 16.58 NOK/kg.
 
-![ROLAP roll-up](docs/img/rolap_rollup.png)
-
 **MOLAP** uses a materialized view at the grain month × port × species × fleet segment × gear group:
 
 | | Fact table (ROLAP) | Cube (MOLAP) |
@@ -287,8 +282,6 @@ The cube stores additive measures only; distinct landings are always counted on 
 
 - The semantic view uses `security_invoker`, so the row-level policy also applies through it.
 - The MOLAP cube is not granted to port authorities, because materialized views cannot carry row-level security.
-
-![Row-level security: Finnmark sees only its own landings](docs/img/rls_finnmark.png)
 
 ---
 
